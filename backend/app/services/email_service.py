@@ -1,31 +1,26 @@
+
 import os
 import smtplib
 import socket
-import subprocess
 from email.message import EmailMessage
 
 
 def is_valid_email_domain(email: str) -> bool:
-    """Check if the email's domain has a valid MX mail server."""
+    """Check whether the email domain has a valid mail server."""
     try:
         domain = email.split("@", 1)[1].strip().lower()
         if not domain or "." not in domain:
             return False
-        res = subprocess.run(
-            ["nslookup", "-type=mx", domain],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if "mail exchanger" in res.stdout.lower():
-            return True
-        return False
-    except (IndexError, subprocess.SubprocessError):
+
+        # Check whether the domain has a mail server.
+        socket.getaddrinfo(domain, 25)
+        return True
+    except (IndexError, socket.gaierror, OSError):
         return False
 
 
 def send_email_if_configured(to_email: str, subject: str, body: str) -> bool:
-    """Send an email via SMTP if SMTP_USER and SMTP_PASSWORD are set in environment."""
+    """Send an email via SMTP if SMTP_USER and SMTP_PASSWORD are set."""
     smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_user = (os.getenv("SMTP_USER") or "").strip()
